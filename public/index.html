@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doc Crawler</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --border: #262626;
+      --text: #e5e5e5;
+      --text-dim: #737373;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+    
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 60px 20px;
+    }
+    
+    header {
+      margin-bottom: 40px;
+    }
+    
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    
+    .subtitle {
+      color: var(--text-dim);
+      font-size: 0.875rem;
+    }
+    
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .input-group {
+      margin-bottom: 16px;
+    }
+    
+    .input-row {
+      display: flex;
+      gap: 12px;
+    }
+    
+    .input-row .input-group {
+      flex: 1;
+    }
+    
+    label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.875rem;
+      transition: border-color 0.15s;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    
+    button {
+      width: 100%;
+      padding: 12px 20px;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      color: white;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .status {
+      display: none;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      color: var(--text-dim);
+      margin-bottom: 20px;
+    }
+    
+    .status.active { display: block; }
+    .status span { color: var(--accent); }
+    
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    
+    .results-meta {
+      font-size: 0.875rem;
+      color: var(--text-dim);
+    }
+    
+    .results-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .btn-small {
+      width: auto;
+      padding: 6px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+    }
+    
+    .btn-small:hover { background: var(--border); }
+    
+    .page-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    
+    .page-header {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    
+    .page-header:hover { background: var(--surface); }
+    
+    .page-info h3 {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    
+    .page-info p {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+    
+    .page-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    
+    .badge {
+      padding: 4px 8px;
+      background: var(--surface);
+      border-radius: 4px;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+    }
+    
+    .page-content {
+      display: none;
+      border-top: 1px solid var(--border);
+    }
+    
+    .page-content.open { display: block; }
+    
+    .preview {
+      padding: 16px;
+      background: var(--bg);
+      max-height: 300px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      white-space: pre-wrap;
+      font-family: 'Monaco', 'Menlo', monospace;
+    }
+    
+    .page-footer {
+      padding: 10px 16px;
+      background: var(--surface);
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+    
+    .results { display: none; }
+    .results.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Doc Crawler</h1>
+      <p class="subtitle">Convert any documentation site to Markdown</p>
+    </header>
+    
+    <div class="card">
+      <div class="input-group">
+        <label>URL</label>
+        <input type="url" id="url" placeholder="https://tailwindcss.com/docs" value="https://tailwindcss.com/docs/colors">
+      </div>
+      
+      <div class="input-row">
+        <div class="input-group">
+          <label>Depth</label>
+          <input type="number" id="depth" value="1" min="1" max="3">
+        </div>
+        <div class="input-group">
+          <label>Max Pages</label>
+          <input type="number" id="maxPages" value="10" min="1" max="100">
+        </div>
+      </div>
+      
+      <button id="crawlBtn">Crawl</button>
+    </div>
+    
+    <div class="status" id="status">
+      Crawling... <span id="count">0</span> pages found
+    </div>
+    
+    <div class="results" id="results">
+      <div class="results-header">
+        <span class="results-meta" id="resultsMeta"></span>
+        <div class="results-actions">
+          <button class="btn-small" onclick="copyAll()">Copy All</button>
+          <button class="btn-small" onclick="downloadAll()">Download</button>
+        </div>
+      </div>
+      <div id="pagesList"></div>
+    </div>
+  </div>
+  
+  <script>
+    let allMarkdown = '';
+    
+    document.getElementById('crawlBtn').addEventListener('click', startCrawl);
+    
+    async function startCrawl() {
+      const url = document.getElementById('url').value.trim();
+      const depth = parseInt(document.getElementById('depth').value);
+      const maxPages = parseInt(document.getElementById('maxPages').value);
+      
+      if (!url) return;
+      
+      const btn = document.getElementById('crawlBtn');
+      btn.disabled = true;
+      btn.textContent = 'Crawling...';
+      
+      const status = document.getElementById('status');
+      const countEl = document.getElementById('count');
+      status.classList.add('active');
+      countEl.textContent = '0';
+      
+      try {
+        const res = await fetch('/api/crawl', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, depth, maxPages, concurrency: 15 })
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          displayResults(data);
+          status.classList.remove('active');
+        } else {
+          status.innerHTML = 'Error: ' + data.error;
+        }
+      } catch (e) {
+        status.textContent = 'Error: ' + e.message;
+      }
+      
+      btn.disabled = false;
+      btn.textContent = 'Crawl';
+    }
+    
+    function displayResults(data) {
+      const results = data.results;
+      const resultsDiv = document.getElementById('results');
+      const pagesList = document.getElementById('pagesList');
+      const meta = document.getElementById('resultsMeta');
+      
+      pagesList.innerHTML = '';
+      allMarkdown = '';
+      
+      results.forEach((page, i) => {
+        allMarkdown += `\n\n<!-- ${page.filename} -->\n\n` + page.markdown;
+        
+        const el = document.createElement('div');
+        el.className = 'page-item';
+        el.innerHTML = `
+          <div class="page-header" onclick="toggle(${i})">
+            <div class="page-info">
+              <h3>${page.filename}</h3>
+              <p>${page.url}</p>
+            </div>
+            <div class="page-badges">
+              <span class="badge">${page.depth === 0 ? 'root' : 'depth ' + page.depth}</span>
+              <span class="badge">${Math.round(page.size/1024)}KB</span>
+            </div>
+          </div>
+          <div class="page-content" id="page-${i}">
+            <div class="preview">${escape(page.markdown)}</div>
+            <div class="page-footer">
+              <button class="btn-small" onclick="copy(${i})">Copy</button>
+              <button class="btn-small" onclick="download(${i})">Download</button>
+            </div>
+          </div>
+        `;
+        pagesList.appendChild(el);
+      });
+      
+      meta.textContent = `${results.length} pages • ${data.elapsed}`;
+      resultsDiv.classList.add('active');
+    }
+    
+    function toggle(i) {
+      document.getElementById('page-' + i).classList.toggle('open');
+    }
+    
+    function escape(t) {
+      return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    
+    function copy(i) {
+      const pages = document.querySelectorAll('.preview');
+      navigator.clipboard.writeText(pages[i].textContent);
+    }
+    
+    function download(i) {
+      const pages = document.querySelectorAll('.preview');
+      const titles = document.querySelectorAll('.page-info h3');
+      downloadFile(pages[i].textContent, titles[i].textContent);
+    }
+    
+    function copyAll() {
+      navigator.clipboard.writeText(allMarkdown);
+    }
+    
+    function downloadAll() {
+      const url = document.getElementById('url').value;
+      downloadFile(allMarkdown, new URL(url).hostname + '-docs.md');
+    }
+    
+    function downloadFile(content, filename) {
+      const blob = new Blob([content], { type: 'text/markdown' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+  </script>
+</body>
+</html>
